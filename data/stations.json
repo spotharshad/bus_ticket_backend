@@ -1,0 +1,12 @@
+[
+  { "id": 1,  "name": "Rajiv Chowk Bus Terminal",  "route": "Multiple", "zone": 1 },
+  { "id": 2,  "name": "Kashmere Gate ISBT",         "route": "Multiple", "zone": 1 },
+  { "id": 3,  "name": "Anand Vihar Bus Terminal",   "route": "Multiple", "zone": 2 },
+  { "id": 4,  "name": "Sarai Kale Khan",            "route": "Multiple", "zone": 2 },
+  { "id": 5,  "name": "Dwarka Sector 21",           "route": "Route 5",  "zone": 3 },
+  { "id": 6,  "name": "Noida Sector 18",            "route": "Route 6",  "zone": 3 },
+  { "id": 7,  "name": "Vaishali Bus Stand",         "route": "Route 7",  "zone": 3 },
+  { "id": 8,  "name": "Dilshad Garden",             "route": "Route 8",  "zone": 2 },
+  { "id": 9,  "name": "Rohini Sector 18",           "route": "Route 9",  "zone": 2 },
+  { "id": 10, "name": "IGI Airport Terminal 3",     "route": "Airport",  "zone": 4 }
+]
