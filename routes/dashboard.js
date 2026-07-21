@@ -1,50 +1,44 @@
 const express = require('express')
 const router = express.Router()
-const fs = require('fs')
-const path = require('path')
-const auth = require('../middleware/auth')
+const pool = require('../db')
+const verifyToken = require('../middleware/verifyToken')
 
-// GET SUMMARY
-router.get('/dashboard/summary', auth, (req, res) => {
-  const tickets = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '../data/tickets.json'))
-  )
-
-  const paid = tickets.filter(t => t.status === 'paid')
-
-  const summary = {
-    revenue:      paid.reduce((s, t) => s + t.amount, 0),
-    cash:         paid.filter(t => t.payment_method === 'cash').reduce((s, t) => s + t.amount, 0),
-    card:         paid.filter(t => t.payment_method === 'card').reduce((s, t) => s + t.amount, 0),
-    upi:          paid.filter(t => t.payment_method === 'upi').reduce((s, t) => s + t.amount, 0),
-    online:       paid.filter(t => t.payment_method === 'online').reduce((s, t) => s + t.amount, 0),
-    tickets_sold: paid.length
+router.get('/dashboard/summary', verifyToken, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        SUM(amount) as revenue,
+        SUM(CASE WHEN payment_method = 'cash'   THEN amount ELSE 0 END) as cash,
+        SUM(CASE WHEN payment_method = 'card'   THEN amount ELSE 0 END) as card,
+        SUM(CASE WHEN payment_method = 'upi'    THEN amount ELSE 0 END) as upi,
+        SUM(CASE WHEN payment_method = 'online' THEN amount ELSE 0 END) as online,
+        COUNT(*) as tickets_sold,
+        SUM(passenger_count) as total_passengers
+      FROM tickets
+      WHERE status = 'paid'
+    `)
+    res.json(result.rows[0])
+  } catch (err) {
+    res.status(500).json({ error: 'Server error' })
   }
-
-  res.json(summary)
 })
 
-// GET MONTHLY DATA
-router.get('/dashboard/monthly', auth, (req, res) => {
-  const tickets = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '../data/tickets.json'))
-  )
-
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-
-  const monthly = months.map((month, i) => {
-    const monthTickets = tickets.filter(t => {
-      const d = new Date(t.created_at)
-      return d.getMonth() === i && t.status === 'paid'
-    })
-    return {
-      month: `${month}-26`,
-      total_amount:  monthTickets.reduce((s, t) => s + t.amount, 0),
-      total_tickets: monthTickets.length
-    }
-  })
-
-  res.json(monthly)
+router.get('/dashboard/monthly', verifyToken, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        TO_CHAR(created_at, 'Mon-YY') as month,
+        SUM(amount) as total_amount,
+        COUNT(*) as total_tickets
+      FROM tickets
+      WHERE status = 'paid'
+      GROUP BY TO_CHAR(created_at, 'Mon-YY'), DATE_TRUNC('month', created_at)
+      ORDER BY DATE_TRUNC('month', created_at)
+    `)
+    res.json(result.rows)
+  } catch (err) {
+    res.status(500).json({ error: 'Server error' })
+  }
 })
 
 module.exports = router
